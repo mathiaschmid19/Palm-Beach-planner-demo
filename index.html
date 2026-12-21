@@ -116,6 +116,7 @@ footer{margin-top:50px;font-size:12.5px;color:var(--muted);text-align:center}
 .book{margin-top:18px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);max-width:min(92vw,420px);background:var(--navy);color:#fff;font-size:13.5px;line-height:1.45;padding:12px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+[hidden]{display:none!important}
 #product{padding-top:4px}
 .pv-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 14px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600;margin-bottom:22px}
 .pv-crumb{display:flex;align-items:center;gap:8px;min-width:0}
@@ -267,7 +268,7 @@ footer{margin-top:50px;font-size:12.5px;color:var(--muted);text-align:center}
  sel('[data-single] .chip').forEach(function(c){c.addEventListener('click',function(){sel('.chip',c.parentNode).forEach(function(o){o.setAttribute('aria-pressed','false');});c.setAttribute('aria-pressed','true');});});
  sel('[data-multi] .chip').forEach(function(c){c.addEventListener('click',function(){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')==='true'?'false':'true');});});
  $('guest').addEventListener('submit',function(ev){ev.preventDefault();$('sent').classList.add('show');});
- sel('.more').forEach(function(b,i){b.addEventListener('click',function(){location.hash='#step-'+(i+1);});});
+ sel('.more').forEach(function(b,i){b.addEventListener('click',function(ev){ev.preventDefault();openStep(i);});});
  var toast=$('toast'),tt;
  sel('[data-toast]').forEach(function(b){b.addEventListener('click',function(){toast.textContent=b.getAttribute('data-toast');toast.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove('show');},4000);});});
  function fill(i){
@@ -279,7 +280,7 @@ footer{margin-top:50px;font-size:12.5px;color:var(--muted);text-align:center}
   var t=$('pv-text');t.innerHTML='';
   s.text.split('\n\n').forEach(function(p){var e=document.createElement('p');e.textContent=p;t.appendChild(e);});
   var nx=$('pv-next');
-  if(i<steps.length-1){nx.hidden=false;nx.href='#step-'+(i+2);}else{nx.hidden=true;}
+  if(i<steps.length-1){nx.hidden=false;nx.setAttribute('data-go',String(i+1));}else{nx.hidden=true;}
   var meta=$('pv-meta');meta.innerHTML='';
   var d=$('pv-duration'),dl=$('pv-dur'),tabDur=$('pv-tab-dur');
   if(s.dur){
@@ -297,18 +298,24 @@ footer{margin-top:50px;font-size:12.5px;color:var(--muted);text-align:center}
   planner.hidden=true;mainTabs.hidden=true;product.hidden=false;pTabs.hidden=false;
   openIdx=i;window.scrollTo(0,0);
  }
- function closeStep(){
+ function closeStep(noscroll){
   if(openIdx<0)return;
   var i=openIdx;openIdx=-1;
   product.hidden=true;pTabs.hidden=true;planner.hidden=false;mainTabs.hidden=false;
   cards[i].scrollIntoView({block:'center'});
  }
- function route(){var m=/^#step-(\d+)$/.exec(location.hash);if(m){openStep(parseInt(m[1],10)-1);}else{closeStep();}}
- window.addEventListener('hashchange',route);
+ $('pv-next').addEventListener('click',function(ev){ev.preventDefault();var n=parseInt(this.getAttribute('data-go'),10);if(!isNaN(n))openStep(n);});
+ document.addEventListener('click',function(ev){
+  var a=ev.target.closest?ev.target.closest('a[href^="#"]'):null;if(!a)return;
+  var h=a.getAttribute('href');ev.preventDefault();
+  if(h==='#'||h.length<2)return;
+  if(openIdx>=0){closeStep(h==='#steps');if(h==='#steps')return;}
+  var t=document.getElementById(h.slice(1));if(t)t.scrollIntoView({behavior:'smooth',block:'start'});
+ });
  var links=sel('#maintabs a'),secs=links.map(function(a){return document.querySelector(a.getAttribute('href'));});
  function spy(){if(openIdx>=0)return;var y=window.scrollY+120,cur=0;secs.forEach(function(s,i){if(s&&s.offsetTop<=y)cur=i;});links.forEach(function(a,i){a.classList.toggle('on',i===cur);});}
  window.addEventListener('scroll',spy,{passive:true});
- route();spy();
+ spy();
 })();
 </script>
 </body>
